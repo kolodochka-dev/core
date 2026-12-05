@@ -8,7 +8,7 @@ class ContextDetector
     protected array $contexts;
 
     public function __construct(
-        private Node $node
+        protected Node $node
     ) {
         $this->locations = $this->mergeLocations($node->detectContextsFrom());
     }
