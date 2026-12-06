@@ -94,9 +94,7 @@ class RecursiveInit implements InitContract
         $node->setParent($parent, $property->getName());
         $node->nodeAttributes = $this->getAttributes($property);
 
-        if (!$node->isDeferredInit()) {
-            $this->init($node);
-        }
+        $this->init($node);
 
         return $node;
     }

@@ -35,11 +35,6 @@ abstract class Node
         return Str::of(class_basename($this))->snake()->toString();
     }
 
-    public function isDeferredInit()
-    {
-        return false;
-    }
-
     // public function afterInit()
     // {
     //     // foreach ($this->magicProps as $name => $prop) {
