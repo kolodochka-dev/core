@@ -54,11 +54,55 @@ class ContextDetector
                 $args[] = $p->getDefaultValue();
             }
         }
-        
+
         if ($args) {
             return $context(...$args);
         }
         return $context(...$data);
+    }
+
+    // protected function detectContext(string $name): ?callable
+    // {
+    //     if (isset($this->contexts[$name])) {
+    //         return $this->contexts[$name];
+    //     }
+
+    //     $parts = array_map('ucfirst', explode('_', $name));
+    //     $path = implode('/', $parts);
+    //     $classBuilders = [
+    //         fn($namespace) => implode('\\', [
+    //             $namespace,
+    //             class_basename($this->node),
+    //             str_replace('/', '\\', $path)
+    //         ]),
+    //         fn($namespace) => implode('\\', [
+    //             $namespace,
+    //             $this->node::class::contextsDir(),
+    //             str_replace('/', '\\', $path)
+    //         ]),
+    //     ];
+
+    //     foreach ($this->locations as $namespace) {
+    //         foreach ($classBuilders as $classBuidler) {
+    //             $class = $classBuidler($namespace);
+    //             if (class_exists($class)) {
+    //                 $instance = new $class($this->node);
+    //                 $this->contexts[$name] = $instance;
+
+    //                 return $instance;
+    //             }
+    //         }
+    //     }
+
+    //     return null;
+    // }
+
+    protected function contextDirectories(): array
+    {
+        return array_map(
+            'class_basename',
+            [$this->node::class, ...array_keys(class_parents($this->node))]
+        );
     }
 
     protected function detectContext(string $name): ?callable
@@ -67,30 +111,28 @@ class ContextDetector
             return $this->contexts[$name];
         }
 
-        $parts = array_map('ucfirst', explode('_', $name));
-        $path = implode('/', $parts);
-        $classBuilders = [
-            fn($namespace) => implode('\\', [
-                $namespace,
-                class_basename($this->node),
-                str_replace('/', '\\', $path)
-            ]),
-            fn($namespace) => implode('\\', [
-                $namespace,
-                $this->node::class::contextsDir(),
-                str_replace('/', '\\', $path)
-            ]),
-        ];
+        $path = str_replace(
+            '_',
+            '\\',
+            ucwords($name, '_')
+        );
 
-        foreach ($this->locations as $namespace) {
-            foreach ($classBuilders as $classBuidler) {
-                $class = $classBuidler($namespace);
-                if (class_exists($class)) {
-                    $instance = new $class($this->node);
-                    $this->contexts[$name] = $instance;
+        foreach ($this->contextDirectories() as $directory) {
+            // [app, cms, core]
+            foreach ($this->locations as $namespace) {
+                $class = implode('\\', [
+                    $namespace,
+                    $directory,
+                    $path,
+                ]);
 
-                    return $instance;
+                if (!class_exists($class)) {
+                    continue;
                 }
+
+                $instance = new $class($this->node);
+
+                return $this->contexts[$name] = $instance;
             }
         }
 
